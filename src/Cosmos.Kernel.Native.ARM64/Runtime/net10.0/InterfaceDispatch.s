@@ -18,6 +18,7 @@
 // the stub below reads them without a lock.
 .bss
 .balign 64
+.global g_interfaceDispatchCache
 g_interfaceDispatchCache:
     .zero 4096 * 32
 
@@ -128,21 +129,3 @@ RhpInitialDynamicInterfaceDispatch:
 
     // Tail-call to the resolved method address (in x16)
     br      x16
-
-// void* get_interface_dispatch_cache(void)
-// The cache RhpInitialDynamicInterfaceDispatch looks calls up in, for
-// CachedInterfaceDispatch.Remember to fill.
-.global get_interface_dispatch_cache
-get_interface_dispatch_cache:
-    adrp    x0, g_interfaceDispatchCache
-    add     x0, x0, :lo12:g_interfaceDispatchCache
-    ret
-
-// void* get_initial_dynamic_interface_dispatch(void)
-// The stub RhNewInterfaceDispatchCell puts in the cells it creates at runtime
-// (the type loader's generic dictionaries).
-.global get_initial_dynamic_interface_dispatch
-get_initial_dynamic_interface_dispatch:
-    adrp    x0, RhpInitialDynamicInterfaceDispatch
-    add     x0, x0, :lo12:RhpInitialDynamicInterfaceDispatch
-    ret

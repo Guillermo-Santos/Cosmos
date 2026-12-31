@@ -1,5 +1,6 @@
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
+using Cosmos.Kernel.Core.Bridge;
 using Cosmos.Kernel.Core.IO;
 using Cosmos.Kernel.Core.Memory;
 using Cosmos.Kernel.Core.Memory.GarbageCollector;
@@ -15,7 +16,7 @@ namespace Cosmos.Kernel.Core.Runtime;
 /// </summary>
 // https://github.com/dotnet/runtime/blob/main/docs/design/coreclr/botr/readytorun-format.md
 
-internal static unsafe partial class ManagedModule
+internal static unsafe class ManagedModule
 {
     /// <summary>
     /// Table of logical modules.
@@ -31,11 +32,6 @@ internal static unsafe partial class ManagedModule
     /// GC handle of an array with s_moduleCount elements, each representing and array of GC static bases of the types in the module.
     /// </summary>
     private static IntPtr s_moduleGCStaticsSpines;
-
-
-    [LibraryImport("*", EntryPoint = "GetModules")]
-    [SuppressGCTransition]
-    internal static unsafe partial uint GetModules(out ReadyToRunHeader* modules);
 
     // Classlib functions array - must match ClassLibFunctionId enum order
     // This is allocated on the unmanaged heap to ensure it's never moved by the GC
@@ -58,7 +54,10 @@ internal static unsafe partial class ManagedModule
     public static void InitializeModules()
     {
         Serial.WriteString("[ManagedModule] - Initilizing Module Handlers - Starting\n");
-        uint count = GetModules(out var modulesptr);
+        nint* start = BootNative.ModulesStart;
+        nint* end = BootNative.ModulesEnd;
+        uint count = (uint)(end - start);
+        var modulesPtr = (ReadyToRunHeader*)start;
         Serial.WriteString("[ManagedModule] - Found ");
         Serial.WriteNumber(count);
         Serial.WriteString(" modules\n");
@@ -79,7 +78,7 @@ internal static unsafe partial class ManagedModule
         s_pClasslibFunctions[10] = null; // ObjectiveCMarshalGetOnEnteredFinalizerQueueCallback
         s_pClasslibFunctions[11] = null; // ObjectiveCMarshalGetUnhandledExceptionPropagationHandler
 
-        var modules = ModuleHelpers.CreateTypeManagers((nint)modulesptr, new(modulesptr, (int)count), s_pClasslibFunctions, ClasslibFunctionCount);
+        var modules = ModuleHelpers.CreateTypeManagers((nint)modulesPtr, new(modulesPtr, (int)count), s_pClasslibFunctions, ClasslibFunctionCount);
 
         var ptr = Memory.RhNewArray(MethodTable.Of<object[][]>(), modules.Length);
         var gcStaticBaseSpines = Unsafe.AsRef<object[]>(ptr);

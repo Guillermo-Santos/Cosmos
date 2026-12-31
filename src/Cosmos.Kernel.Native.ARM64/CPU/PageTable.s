@@ -7,7 +7,7 @@
 .global _native_arm64_tlbi_all
 .global _native_arm64_dc_civac
 .global _native_arm64_va_to_pa
-.global _native_arm64_spare_l2_table_addr
+.global spare_l2_table
 .global _native_arm64_dsb_isb
 
 // Pre-allocated L2 table (4KiB, 512 entries) for splitting 1GiB L1 blocks.
@@ -71,14 +71,6 @@ _native_arm64_va_to_pa:
     ret
 1:
     mov     x0, #0
-    ret
-
-// ulong _native_arm64_spare_l2_table_addr(void)
-// Returns the virtual address of the pre-allocated L2 table.
-.balign 4
-_native_arm64_spare_l2_table_addr:
-    adrp    x0, spare_l2_table
-    add     x0, x0, :lo12:spare_l2_table
     ret
 
 // void _native_arm64_dsb_isb(void)

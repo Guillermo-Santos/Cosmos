@@ -59,12 +59,6 @@ namespace Cosmos.Kernel.Core.Runtime
         /// </summary>
         private const ulong HashMultiplier = 0x9E37_79B9_7F4A_7C15;
 
-        /// <summary>The cache of resolved calls, once asked for; null before, and where the stub has none.</summary>
-        private static DispatchCacheEntry* s_cache;
-
-        /// <summary>Whether the platform's stub has a cache, once asked.</summary>
-        private static bool s_cacheKnown;
-
 #if NET11_0_OR_GREATER
         /// <summary>
         /// CoreLib's resolver of a dispatch cell (<c>Internal.Runtime.Dispatch.ResolveDispatch</c>,
@@ -221,10 +215,6 @@ namespace Cosmos.Kernel.Core.Runtime
 #endif
 
             DispatchCacheEntry* entry = EntryFor(pCell, pInstanceType);
-            if (entry == null)
-            {
-                return IntPtr.Zero;
-            }
 
             nuint sequence = Volatile.Read(ref entry->Sequence);
             if ((sequence & 1) != 0 || entry->Cell != (nuint)pCell || entry->Type != pInstanceType)
@@ -290,10 +280,6 @@ namespace Cosmos.Kernel.Core.Runtime
         private static void Remember(IntPtr cell, MethodTable* type, IntPtr target)
         {
             DispatchCacheEntry* entry = EntryFor(cell, type);
-            if (entry == null)
-            {
-                return;
-            }
 
             InternalCpu.InterruptScope scope = InternalCpu.DisableInterruptsScope();
             nuint sequence = Volatile.Read(ref entry->Sequence);
@@ -309,22 +295,11 @@ namespace Cosmos.Kernel.Core.Runtime
             scope.Dispose();
         }
 
-        /// <summary>The cache entry of <paramref name="cell"/> and <paramref name="type"/>, as the stub finds it; null without a cache.</summary>
+        /// <summary>The cache entry of <paramref name="cell"/> and <paramref name="type"/>, as the stub finds it.</summary>
         private static DispatchCacheEntry* EntryFor(IntPtr cell, MethodTable* type)
         {
-            if (!s_cacheKnown)
-            {
-                s_cache = (DispatchCacheEntry*)InterfaceDispatchNative.GetInterfaceDispatchCache();
-                s_cacheKnown = true;
-            }
-
-            if (s_cache == null)
-            {
-                return null;
-            }
-
             ulong hash = unchecked(((ulong)(nuint)cell ^ (ulong)type) * HashMultiplier) >> (64 - CacheBits);
-            return s_cache + (nint)hash;
+            return (DispatchCacheEntry*)InterfaceDispatchNative.Cache + (nint)hash;
         }
     }
 }

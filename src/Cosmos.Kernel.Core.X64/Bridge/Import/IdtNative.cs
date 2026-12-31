@@ -1,4 +1,6 @@
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
+using Cosmos.Build.API.Attributes;
 
 namespace Cosmos.Kernel.Core.X64.Bridge;
 
@@ -12,11 +14,12 @@ internal static unsafe partial class IdtNative
     [SuppressGCTransition]
     public static partial ulong GetCurrentCodeSelector();
 
-    [LibraryImport("*", EntryPoint = "_native_x64_get_irq_stub")]
-    [SuppressGCTransition]
-    public static partial nint GetIrqStub(int index);
+    [NativeSymbol("_native_x64_irq_table")]
+    private static nint s_irqTable;
 
-    [LibraryImport("*", EntryPoint = "_native_x64_get_last_error_code")]
-    [SuppressGCTransition]
-    public static partial ulong GetLastErrorCode();
+    internal static nint GetIrqStub(int index) => Unsafe.Add(ref s_irqTable, index);
+
+    // Only valid during the exception that pushed this error code.
+    [NativeSymbol("_irq_last_error_code")]
+    internal static ulong LastErrorCode { get; }
 }

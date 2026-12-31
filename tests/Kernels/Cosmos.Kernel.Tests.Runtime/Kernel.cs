@@ -1908,11 +1908,7 @@ public unsafe class Kernel : Sys.Kernel
     /// </summary>
     private static DispatchCacheEntry* FindDispatchCacheEntry(IDispatchProbe probe)
     {
-        DispatchCacheEntry* cache = (DispatchCacheEntry*)InterfaceDispatchNative.GetInterfaceDispatchCache();
-        if (cache == null)
-        {
-            return null;
-        }
+        DispatchCacheEntry* cache = (DispatchCacheEntry*)InterfaceDispatchNative.Cache;
 
         MethodTable* type = probe.GetMethodTable();
         int entries = 1 << CachedInterfaceDispatch.CacheBits;

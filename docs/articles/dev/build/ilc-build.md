@@ -63,3 +63,76 @@ Notes:
 - [`Cosmos.Build.Ilc`](https://github.com/CosmosOS/Cosmos/blob/gen3/src/Cosmos.Build.Ilc)
 - [`Cosmos.Build.Patcher`](https://github.com/CosmosOS/Cosmos/blob/gen3/src/Cosmos.Build.Patcher)
 - [`Cosmos.Patcher`](https://github.com/CosmosOS/Cosmos/blob/gen3/src/Cosmos.Patcher)
+
+## Binding static fields to native storage
+
+Use `Cosmos.Build.API.Attributes` to bind ordinary C# statics to a linker symbol
+or a fixed kernel virtual address. Multiple fields can share a declaring type.
+
+```csharp
+using Cosmos.Build.API.Attributes;
+
+internal static class Image
+{
+    [NativeSymbol("__kernel_start")]
+    public static byte Start;
+
+    [NativeAddress(0xFFFF_FFFF_8000_0008)]
+    public static byte OffsetByte;
+}
+```
+
+Reading `Image.Start` loads the first byte at the symbol. To obtain the address
+itself, use `fixed (byte* p = &Image.Start)` in unsafe code. A pointer-typed
+field loads a pointer stored at the bound address. Only write to writable
+storage. Both addresses in this example are in kernel code.
+
+For value access, apply either attribute directly to a static auto-property.
+The build task binds its compiler-generated backing field. An explicit
+`field:` target works too. Use only one binding per property.
+
+```csharp
+[NativeSymbol("device_status")]
+public static uint Status { get; }
+
+[field: NativeAddress(0xFFFF_FFFF_8020_1000)]
+public static uint Control { get; set; }
+```
+
+Use `{ get; }` for read-only access from C#. Native code can still change
+the value. The getter and any setter must be automatic. Use a field when
+you need a pointer or a `ref` to the storage.
+
+Declare mutable static fields or static auto-properties in a non-generic type
+without field initializers or a static constructor. Supported storage includes primitive integers, native
+integers, floating-point values, booleans, characters and unmanaged pointers.
+Volatile fields retain their C# access semantics. Thread statics, managed
+references and structs are unsupported. Use C-style identifiers for symbols.
+Follow the usual `s_camelCase` convention for private and internal static fields.
+For linker boundaries, keep the storage private and expose a pointer property
+as in [`EhFrameNative`](https://github.com/CosmosOS/Cosmos/blob/gen3/src/Cosmos.Kernel.Core/Bridge/Import/EhFrameNative.cs).
+
+The caller supplies correctly aligned, mapped storage of the right size.
+`NativeAddress` does not map physical memory. Targets must be reachable by
+the generated instructions, typically within ±2 GiB on x64 or ±4 GiB on
+ARM64. NativeAOT can optimize comparisons between distinct static fields
+before linking. Pass pointers to a non-inlined method when checking their
+final relative addresses, as in the Memory kernel's `TestNativeFields`.
+
+During `WriteIlcRsp`, `PrepareNativeFields` writes copies of affected assemblies
+under `cosmos/native/bindings/`. A FieldRVA placeholder gives each field an
+independent relocation. The task uses NativeAOT's field naming convention to
+generate `--defsym` arguments in `cosmos/native/<assembly>.bindings.rsp`.
+The linker cache includes this file.
+
+A per-assembly `.dll.cache` file records whether the assembly uses bindings and
+stores its aliases. The task hashes input DLL contents and tracks the target
+framework, task build and Cecil build. For bound assemblies it also checks
+the prepared DLL, source and output PDBs, and alias list. A missing or damaged
+output triggers preparation of just that assembly. On every build the task
+merges aliases from the current inputs and checks for duplicate names, so
+removing a reference also removes its linker arguments.
+
+When updating ILC, check the generated
+names against the `FieldRvaData` entries in the ILC map and run the Memory
+kernel on both architectures.

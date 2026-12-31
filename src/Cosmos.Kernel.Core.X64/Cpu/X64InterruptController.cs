@@ -155,7 +155,7 @@ internal class X64InterruptController : IInterruptController
         }
     }
 
-    /// <summary>CPU exceptions that push an error code (SDM 3A §6.15); the asm stub stashes it for <see cref="Bridge.IdtNative.GetLastErrorCode"/>.</summary>
+    /// <summary>CPU exceptions that push an error code (SDM 3A §6.15); the asm stub stashes it for <see cref="Bridge.IdtNative.LastErrorCode"/>.</summary>
     private static bool HasErrorCode(ulong interrupt) =>
         interrupt is 8 or (>= 10 and <= 14) or 17 or 21 or 29 or 30;
 
@@ -166,7 +166,7 @@ internal class X64InterruptController : IInterruptController
         if (HasErrorCode(interrupt))
         {
             Serial.Write("[INT] Error code: 0x");
-            Serial.WriteHex(Bridge.IdtNative.GetLastErrorCode());
+            Serial.WriteHex(Bridge.IdtNative.LastErrorCode);
             Serial.Write("\n");
         }
 

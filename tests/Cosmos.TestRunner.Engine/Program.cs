@@ -99,6 +99,11 @@ class Program
                 Console.WriteLine($"\nUART log saved to: {uartLogFile}");
             }
 
+            if (results.AllTestsPassed && results.UartLog?.Contains("[NativeBench]") == true)
+            {
+                NativeBenchmarkReport.Append(results.UartLog, architecture, config.TargetFramework ?? "net11.0");
+            }
+
             return results.AllTestsPassed ? 0 : 1;
         }
         catch (Exception ex)

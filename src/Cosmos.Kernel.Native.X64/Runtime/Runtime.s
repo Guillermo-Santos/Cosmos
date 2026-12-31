@@ -1,5 +1,5 @@
 // x64 NativeAOT Runtime Stubs
-// Interlocked reference exchanges, EH section accessors and core math functions (x87 FPU)
+// Interlocked reference exchanges and core math functions (x87 FPU)
 //
 // Core transcendentals (sin, cos, tan, exp, log, atan) use x87 hardware.
 // Derived functions (asin, acos, atan2, pow, log2, log10) are shared C#
@@ -10,19 +10,11 @@
 .global RhpCheckedLockCmpXchg
 .global RhpCheckedXchg
 
-.global get_eh_frame_start
-.global get_eh_frame_end
-.global get_eh_frame_header
-// Custom linker scripts may omit the optional index.
+// LLD needs definitions for --defsym even when a custom linker script omits the index.
 .weak __eh_frame_hdr_start
 .weak __eh_frame_hdr_end
-.global get_dotnet_eh_table_start
-.global get_dotnet_eh_table_end
-
-.extern __eh_frame_start
-.extern __eh_frame_end
-.extern __dotnet_eh_table_start
-.extern __dotnet_eh_table_end
+.set __eh_frame_hdr_start, 0
+.set __eh_frame_hdr_end, 0
 
 // core double math (x87 FPU)
 .global cos
@@ -68,33 +60,6 @@ RhpCheckedLockCmpXchg:
 RhpCheckedXchg:
     mov     rax, rsi
     xchg    [rdi], rax
-    ret
-
-// =============================================================================
-// EH section accessors
-// =============================================================================
-
-get_eh_frame_start:
-    lea rax, [rip + __eh_frame_start]
-    ret
-
-get_eh_frame_end:
-    lea rax, [rip + __eh_frame_end]
-    ret
-
-// void* get_eh_frame_header(void** end)
-get_eh_frame_header:
-    lea rax, [rip + __eh_frame_hdr_end]
-    mov [rdi], rax
-    lea rax, [rip + __eh_frame_hdr_start]
-    ret
-
-get_dotnet_eh_table_start:
-    lea rax, [rip + __dotnet_eh_table_start]
-    ret
-
-get_dotnet_eh_table_end:
-    lea rax, [rip + __dotnet_eh_table_end]
     ret
 
 // =============================================================================

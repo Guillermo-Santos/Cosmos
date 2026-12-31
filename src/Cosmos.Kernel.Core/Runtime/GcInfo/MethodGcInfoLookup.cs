@@ -191,18 +191,18 @@ internal static unsafe class MethodGcInfoLookup
     {
         info = default;
 
-        byte* ehFrameStart = EhFrameNative.GetStart();
-        byte* ehFrameEnd = EhFrameNative.GetEnd();
+        byte* ehFrameStart = EhFrameNative.Start;
+        byte* ehFrameEnd = EhFrameNative.End;
         if (ehFrameStart == null || ehFrameStart >= ehFrameEnd)
         {
             return false;
         }
 
-        // If se enabled .eh_frame_hdr generation, then we do a first lookup on the index.
+        // Try the optional index before scanning .eh_frame.
         if (CosmosFeatures.ExceptionFrameIndexEnabled)
         {
-            byte* headerEnd;
-            byte* header = EhFrameNative.GetHeader(&headerEnd);
+            byte* header = EhFrameNative.HeaderStart;
+            byte* headerEnd = EhFrameNative.HeaderEnd;
             // An index miss can also mean an omitted entry or an overlapping range.
             // Only a decoded FDE covering this IP can finish the lookup early.
             if (TryFindIndexedRecord(ip, ehFrameStart, ehFrameEnd, header, headerEnd, out byte* candidate) &&

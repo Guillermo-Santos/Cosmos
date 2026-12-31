@@ -12,4 +12,11 @@
     <TargetFramework>$(CosmosTestFramework)</TargetFramework>
     <TargetFramework Condition="'$(TargetFramework)' == ''">net11.0</TargetFramework>
   </PropertyGroup>
+
+  <!-- Every test kernel boots through BootNative. An older ILC package can
+       link successfully but leave the managed module boundaries unbound. -->
+  <Target Name="VerifyKernelNativeBindings" AfterTargets="WriteIlcRsp">
+    <Error Condition="'$(NativeFieldResponseFile)' == '' or !Exists('$(NativeFieldResponseFile)')"
+           Text="Missing native field bindings. Rebuild this branch's SDK packages with make setup before running the kernel." />
+  </Target>
 </Project>

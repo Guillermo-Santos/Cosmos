@@ -211,7 +211,7 @@ namespace Cosmos.Kernel.Core.Runtime
             // Cell[0].m_pStub is the stub a call through the cell jumps to: it resolves the target
             // with RhpCidResolve. (A null stub sends the call to address 0.)
             // Cell[0].m_pCache contains the interface type pointer with flag bit set
-            pCell[0].m_pStub = InterfaceDispatchNative.GetInitialDynamicInterfaceDispatch();
+            pCell[0].m_pStub = InterfaceDispatchNative.InitialDispatch;
             pCell[0].m_pCache = ((nuint)pInterface) | InterfaceDispatchCell.IDC_CachePointerIsInterfacePointerOrMetadataToken;
 
             // Cell[1] contains slot number

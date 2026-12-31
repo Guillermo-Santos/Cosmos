@@ -1,4 +1,6 @@
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
+using Cosmos.Build.API.Attributes;
 
 namespace Cosmos.Kernel.Core.ARM64.Bridge;
 
@@ -20,9 +22,10 @@ internal static partial class DeviceMapperNative
     [SuppressGCTransition]
     public static partial ulong VirtToPhys(ulong va);
 
-    [LibraryImport("*", EntryPoint = "_native_arm64_spare_l2_table_addr")]
-    [SuppressGCTransition]
-    public static partial ulong GetSpareL2TableAddr();
+    [NativeSymbol("spare_l2_table")]
+    private static ulong s_spareL2Table;
+
+    internal static unsafe ulong* SpareL2Table => (ulong*)Unsafe.AsPointer(ref s_spareL2Table);
 
     [LibraryImport("*", EntryPoint = "_native_arm64_dsb_isb")]
     [SuppressGCTransition]

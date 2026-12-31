@@ -12,8 +12,6 @@ typedef unsigned int size_t;
 
 // Linker-defined symbols: the address is the value, so each is declared as an
 // array. A pointer would read the bytes stored at that address instead.
-extern void* __Modules_start[];
-extern void* __Modules_end[];
 extern char __kernel_start[];
 
 // Managed code entry points
@@ -27,9 +25,6 @@ extern int g_requiredCpuFeatures;
 
 // Cross-platform SIMD enable
 extern void _native_enable_simd(void);
-
-// Top of the bootloader-provided stack, captured at kmain entry
-extern uintptr_t __cosmos_get_boot_stack_top(void);
 
 #ifdef __aarch64__
 // ARM64-specific: Disable alignment checking

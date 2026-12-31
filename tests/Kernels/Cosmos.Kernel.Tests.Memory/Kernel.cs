@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Runtime.CompilerServices;
 using System.Text;
+using Cosmos.Build.API.Attributes;
 using Cosmos.Kernel.Core.CPU;
 using Cosmos.Kernel.Core.Memory;
 using Cosmos.TestRunner.Framework;
@@ -13,7 +14,7 @@ namespace Cosmos.Kernel.Tests.Memory;
 public unsafe class Kernel : Sys.Kernel
 {
     /// <summary>Number of test cases registered with the TestRunner in BeforeRun.</summary>
-    private const int ExpectedTestCount = 78;
+    private const int ExpectedTestCount = 79;
 
     /// <summary>Expected argv length: argv[0] ("cosmos") plus the 3 args passed by limine.conf.</summary>
     private const int ExpectedArgvLength = 4;
@@ -99,9 +100,43 @@ public unsafe class Kernel : Sys.Kernel
     /// <summary>Base of the top-2GiB kernel image window where NativeAOT places code and statics.</summary>
     private const ulong KernelImageWindowBase = 0xFFFF_FFFF_8000_0000;
 
+    private static class NativeFields
+    {
+        [NativeSymbol("__kernel_start")]
+        public static byte Start;
+
+        [NativeAddress(KernelImageWindowBase + 8)]
+        public static byte OffsetByte;
+
+        [NativeSymbol("__kernel_start")]
+        public static uint FirstWord { get; }
+
+        [field: NativeAddress(KernelImageWindowBase + 8)]
+        public static uint OffsetWord { get; }
+    }
+
+    private static void TestNativeFields()
+    {
+        fixed (byte* start = &NativeFields.Start, offset = &NativeFields.OffsetByte)
+        {
+            CheckNativeAddresses(start, offset);
+        }
+    }
+
+    // ILC can fold comparisons between distinct RVA fields before LLD places them.
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static void CheckNativeAddresses(byte* start, byte* offset)
+    {
+        Assert.True((ulong)start == KernelImageWindowBase && offset == start + 8,
+            "Native fields in one class resolve to independent linker and fixed addresses");
+        Assert.True(NativeFields.FirstWord == *(uint*)start && NativeFields.OffsetWord == *(uint*)offset,
+            "Static auto-properties read from the bound native addresses");
+    }
+
     protected override void BeforeRun()
     {
         TR.Start("Memory Tests", expectedTests: ExpectedTestCount);
+        TR.Run("Memory_NativeFields", TestNativeFields);
 
         // Boxing/Unboxing Tests
         TR.Run("Boxing_Char", TestBoxingChar);

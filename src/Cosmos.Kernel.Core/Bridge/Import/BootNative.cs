@@ -1,19 +1,23 @@
 // This code is licensed under the BSD 3-Clause license (see LICENSE for details)
 
-using System.Runtime.InteropServices;
+using System.Runtime.CompilerServices;
+using Cosmos.Build.API.Attributes;
 
 namespace Cosmos.Kernel.Core.Bridge;
 
-/// <summary>
-/// Native imports for boot-time facts recorded by the C bootstrap (kmain.c).
-/// </summary>
-internal static partial class BootNative
+/// <summary>Boot state recorded by kmain and the linker.</summary>
+internal static unsafe class BootNative
 {
-    /// <summary>
-    /// Top of the bootloader-provided stack, captured at kmain entry before any
-    /// managed code runs. Every managed frame of the boot thread lies below it.
-    /// </summary>
-    [LibraryImport("*", EntryPoint = "__cosmos_get_boot_stack_top")]
-    [SuppressGCTransition]
-    public static partial nuint GetBootStackTop();
+    [NativeSymbol("g_bootStackTop")]
+    internal static nuint StackTop { get; }
+
+    [NativeSymbol("__Modules_start")]
+    private static nint s_modulesStart;
+
+    [NativeSymbol("__Modules_end")]
+    private static nint s_modulesEnd;
+
+    internal static nint* ModulesStart => (nint*)Unsafe.AsPointer(ref s_modulesStart);
+
+    internal static nint* ModulesEnd => (nint*)Unsafe.AsPointer(ref s_modulesEnd);
 }

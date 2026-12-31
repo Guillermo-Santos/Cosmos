@@ -1,23 +1,30 @@
 // This code is licensed under the BSD 3-Clause license (see LICENSE for details)
 
-using System.Runtime.InteropServices;
+using System.Runtime.CompilerServices;
+using Cosmos.Build.API.Attributes;
 
 namespace Cosmos.Kernel.Core.Bridge;
 
-/// <summary>
-/// Exposes linker-defined unwind section bounds through the architecture runtime stubs.
-/// </summary>
-internal static unsafe partial class EhFrameNative
+/// <summary>Linker section boundaries. Only take their addresses, including for empty sections.</summary>
+internal static unsafe class EhFrameNative
 {
-    [LibraryImport("*", EntryPoint = "get_eh_frame_start")]
-    [SuppressGCTransition]
-    public static partial byte* GetStart();
+    [NativeSymbol("__eh_frame_start")]
+    private static byte s_start;
 
-    [LibraryImport("*", EntryPoint = "get_eh_frame_end")]
-    [SuppressGCTransition]
-    public static partial byte* GetEnd();
+    [NativeSymbol("__eh_frame_end")]
+    private static byte s_end;
 
-    [LibraryImport("*", EntryPoint = "get_eh_frame_header")]
-    [SuppressGCTransition]
-    public static partial byte* GetHeader(byte** end);
+    [NativeSymbol("__eh_frame_hdr_start")]
+    private static byte s_headerStart;
+
+    [NativeSymbol("__eh_frame_hdr_end")]
+    private static byte s_headerEnd;
+
+    internal static byte* Start => (byte*)Unsafe.AsPointer(ref s_start);
+
+    internal static byte* End => (byte*)Unsafe.AsPointer(ref s_end);
+
+    internal static byte* HeaderStart => (byte*)Unsafe.AsPointer(ref s_headerStart);
+
+    internal static byte* HeaderEnd => (byte*)Unsafe.AsPointer(ref s_headerEnd);
 }

@@ -1,6 +1,7 @@
 // This code is licensed under the BSD 3-Clause license (see LICENSE for details)
 
 using System.Runtime.InteropServices;
+using Cosmos.Build.API.Attributes;
 
 namespace Cosmos.Kernel.Core.Bridge;
 
@@ -12,21 +13,16 @@ namespace Cosmos.Kernel.Core.Bridge;
 /// </summary>
 internal static unsafe partial class ContextSwitchNative
 {
-    [LibraryImport("*", EntryPoint = "_native_set_context_switch_sp")]
-    [SuppressGCTransition]
-    public static partial void SetContextSwitchSp(nuint newSp);
+    // The interrupt return path consumes these words and clears them after a switch.
+    [NativeSymbol("_context_switch_target_sp")]
+    internal static volatile nuint s_targetSp;
 
-    [LibraryImport("*", EntryPoint = "_native_get_context_switch_sp")]
-    [SuppressGCTransition]
-    public static partial nuint GetContextSwitchSp();
+    [NativeSymbol("_context_switch_is_new_thread")]
+    internal static volatile nuint s_isNewThread;
 
     [LibraryImport("*", EntryPoint = "_native_get_sp")]
     [SuppressGCTransition]
     public static partial nuint GetSp();
-
-    [LibraryImport("*", EntryPoint = "_native_set_context_switch_new_thread")]
-    [SuppressGCTransition]
-    public static partial void SetContextSwitchNewThread(int isNew);
 
     /// <summary>
     /// Captures the calling frame's callee-saved registers + stack pointer into the supplied

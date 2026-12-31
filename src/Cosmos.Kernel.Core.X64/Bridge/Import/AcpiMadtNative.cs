@@ -1,13 +1,16 @@
-using System.Runtime.InteropServices;
+using System.Runtime.CompilerServices;
+using Cosmos.Build.API.Attributes;
+using Cosmos.Kernel.Core.Bridge;
 
 namespace Cosmos.Kernel.Core.X64.Bridge;
 
 /// <summary>
 /// x64-specific ACPI MADT import (APIC / I/O APIC / ISO discovery).
 /// </summary>
-internal static unsafe partial class AcpiMadtNative
+internal static unsafe class AcpiMadtNative
 {
-    [LibraryImport("*", EntryPoint = "acpi_get_madt_info")]
-    [SuppressGCTransition]
-    public static partial void* GetMadtInfo();
+    [NativeSymbol("g_madt_info")]
+    private static byte s_info;
+
+    internal static void* GetMadtInfo() => AcpiMcfgNative.Initialized != 0 ? Unsafe.AsPointer(ref s_info) : null;
 }

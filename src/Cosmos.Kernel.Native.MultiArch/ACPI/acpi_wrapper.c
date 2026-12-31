@@ -52,7 +52,7 @@ typedef struct {
     uint32_t _pad2;
 } acpi_gic_info_t;
 
-static acpi_gic_info_t g_gic_info;
+acpi_gic_info_t g_gic_info;
 
 #endif // __aarch64__
 
@@ -95,7 +95,7 @@ typedef struct {
     acpi_iso_t isos[MAX_ISO_ENTRIES];
 } acpi_madt_info_t;
 
-static acpi_madt_info_t g_madt_info;
+acpi_madt_info_t g_madt_info;
 
 #endif // ARCH_X64
 
@@ -113,13 +113,13 @@ typedef struct {
     uint64_t base_address;  // ECAM physical base
 } acpi_mcfg_info_t;
 
-static acpi_mcfg_info_t g_mcfg_info;
+acpi_mcfg_info_t g_mcfg_info;
 
 // ============================================================================
 // Global state
 // ============================================================================
 
-static uint8_t g_initialized = 0;
+uint8_t g_acpi_initialized = 0;
 
 // uACPI keeps its table list here until uacpi_initialize() moves it to the
 // heap: kmain looks the tables up before the heap exists. About 56 bytes per
@@ -587,29 +587,13 @@ void acpi_early_init(void* rsdp_address, uint64_t hhdm_offset) {
     }
 #endif
 
-    g_initialized = 1;
+    g_acpi_initialized = 1;
     __cosmos_serial_write("[ACPI] Init complete\n");
 }
 
 // ============================================================================
 // Public API for C# interop
 // ============================================================================
-
-#ifdef ARCH_X64
-const acpi_madt_info_t* acpi_get_madt_info(void) {
-    return g_initialized ? &g_madt_info : NULL_PTR;
-}
-#endif
-
-#ifdef __aarch64__
-const acpi_gic_info_t* acpi_get_gic_info(void) {
-    return g_initialized ? &g_gic_info : NULL_PTR;
-}
-#endif
-
-const acpi_mcfg_info_t* acpi_get_mcfg_info(void) {
-    return g_initialized ? &g_mcfg_info : NULL_PTR;
-}
 
 // For uacpi_host.c: the ECAM base (the address of bus 0) of the window the
 // MCFG gives for 'segment', if it covers 'bus'.

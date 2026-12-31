@@ -92,6 +92,15 @@ public class BuildCacheTests : IClassFixture<BuildFixture>
         }
     }
 
+    private string BindingsDirectory => Path.Combine(_fixture.ObjDir, "cosmos", "native", "bindings");
+
+    private static void AssertNativeFieldReuse(BuildResult result, int expectedMisses)
+    {
+        Match match = Regex.Match(result.Stdout, @"Native field cache hits: (\d+)/(\d+) assemblies");
+        Assert.True(match.Success, result.Output);
+        Assert.Equal(expectedMisses, int.Parse(match.Groups[2].Value) - int.Parse(match.Groups[1].Value));
+    }
+
     private static void AssertAllCacheHits(BuildResult result, string label)
     {
         Assert.True(result.Stdout.Contains("Patcher cache hit"), $"{label}: missing patcher cache hit\n{result.Output}");
@@ -187,6 +196,8 @@ public class BuildCacheTests : IClassFixture<BuildFixture>
     [Fact, TestPriority(2)]
     public void T02_NoChangeRebuild_AllStepsCached()
     {
+        Dictionary<string, DateTime> bindingsBefore = SnapshotDir(BindingsDirectory, "*");
+        Assert.Contains("Cosmos.Kernel.Core.dll", bindingsBefore.Keys);
         DateTime elfBefore = File.GetLastWriteTimeUtc(_fixture.ElfFile);
         DateTime isoBefore = File.GetLastWriteTimeUtc(_fixture.IsoFile);
         DateTime ilcBefore = File.GetLastWriteTimeUtc(_fixture.IlcOutput);
@@ -203,6 +214,8 @@ public class BuildCacheTests : IClassFixture<BuildFixture>
         Assert.True(result.Success, $"No-change rebuild failed:\n{result.Output}");
 
         AssertAllCacheHits(result, "no-change rebuild");
+        AssertNativeFieldReuse(result, 0);
+        AssertSnapshotEqual(bindingsBefore, SnapshotDir(BindingsDirectory, "*"), "native field cache");
 
         // No step should have actually compiled anything
         Assert.DoesNotContain("Batch patching:", result.Stdout);
@@ -236,6 +249,7 @@ public class BuildCacheTests : IClassFixture<BuildFixture>
     [Fact, TestPriority(3)]
     public void T03_CSharpChange_RebuildsManagedOnly()
     {
+        Dictionary<string, DateTime> preparedBefore = SnapshotDir(BindingsDirectory, "*.dll");
         DateTime elfBefore = File.GetLastWriteTimeUtc(_fixture.ElfFile);
         DateTime isoBefore = File.GetLastWriteTimeUtc(_fixture.IsoFile);
         DateTime ilcBefore = File.GetLastWriteTimeUtc(_fixture.IlcOutput);
@@ -259,6 +273,8 @@ public class BuildCacheTests : IClassFixture<BuildFixture>
         // The kernel is the one assembly patched again.
         Assert.Equal(["DevKernel.dll"], PatchedAssemblies(result));
         Assert.Equal(coreLibBefore, File.GetLastWriteTimeUtc(_fixture.PatchedCoreLib));
+        AssertNativeFieldReuse(result, 1);
+        AssertSnapshotEqual(preparedBefore, SnapshotDir(BindingsDirectory, "*.dll"), "prepared native fields");
 
         // ASM and CC object directories must be untouched (managed change
         // doesn't affect ASM or C compilation inputs).
@@ -824,5 +840,32 @@ public class BuildCacheTests : IClassFixture<BuildFixture>
         BuildResult verify = _fixture.Build();
         Assert.True(verify.Success, $"Verify build failed:\n{verify.Output}");
         AssertAllCacheHits(verify, "after a failed patch");
+    }
+
+    [Fact, TestPriority(20)]
+    public void T20_DamagedNativeFieldArtifacts_RebuildOnlyAffectedAssembly()
+    {
+        BuildResult initial = _fixture.Build();
+        Assert.True(initial.Success, initial.Output);
+        string dll = Path.Combine(BindingsDirectory, "Cosmos.Kernel.Core.dll");
+        string response = Path.Combine(_fixture.ObjDir, "cosmos", "native", "DevKernel.bindings.rsp");
+        byte[] expected = File.ReadAllBytes(dll);
+        string aliases = File.ReadAllText(response);
+        Assert.Contains("=__Modules_start", aliases);
+
+        // A present but invalid DLL must be repaired before ILC checks its hash.
+        File.WriteAllText(dll, "truncated");
+        BuildResult repaired = _fixture.Build();
+        Assert.True(repaired.Success, repaired.Output);
+        AssertNativeFieldReuse(repaired, 1);
+        Assert.Equal(expected, File.ReadAllBytes(dll));
+
+        // A damaged alias list must never silently rebind a field.
+        File.AppendAllText(dll + ".cache", "bogus=0x1\n");
+        File.Delete(response);
+        BuildResult rebuilt = _fixture.Build();
+        Assert.True(rebuilt.Success, rebuilt.Output);
+        AssertNativeFieldReuse(rebuilt, 1);
+        Assert.Equal(aliases, File.ReadAllText(response));
     }
 }

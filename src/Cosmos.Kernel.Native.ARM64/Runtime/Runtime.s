@@ -1,17 +1,14 @@
 // ARM64 NativeAOT Runtime Stubs
-// Interlocked reference exchanges and EH section accessors. The write barriers
+// Interlocked reference exchanges. The write barriers
 // differ between .NET 10 and .NET 11: Runtime/net<version>/WriteBarriers.s.
 
 .global RhpCheckedLockCmpXchg
 .global RhpCheckedXchg
-.global get_eh_frame_start
-.global get_eh_frame_end
-.global get_eh_frame_header
-// Custom linker scripts may omit the optional index.
+// LLD needs definitions for --defsym even when a custom linker script omits the index.
 .weak __eh_frame_hdr_start
 .weak __eh_frame_hdr_end
-.global get_dotnet_eh_table_start
-.global get_dotnet_eh_table_end
+.set __eh_frame_hdr_start, 0
+.set __eh_frame_hdr_end, 0
 
 .text
 .align 4
@@ -59,43 +56,6 @@ RhpCheckedXchg:
         dmb     ish
         mov     x0, x9
         ret
-
-// void* get_eh_frame_start(void)
-// Returns pointer to start of .eh_frame section
-get_eh_frame_start:
-    adrp    x0, __eh_frame_start
-    add     x0, x0, :lo12:__eh_frame_start
-    ret
-
-// void* get_eh_frame_end(void)
-// Returns pointer to end of .eh_frame section
-get_eh_frame_end:
-    adrp    x0, __eh_frame_end
-    add     x0, x0, :lo12:__eh_frame_end
-    ret
-
-// void* get_eh_frame_header(void** end)
-get_eh_frame_header:
-    adrp    x9, __eh_frame_hdr_end
-    add     x9, x9, :lo12:__eh_frame_hdr_end
-    str     x9, [x0]
-    adrp    x0, __eh_frame_hdr_start
-    add     x0, x0, :lo12:__eh_frame_hdr_start
-    ret
-
-// void* get_dotnet_eh_table_start(void)
-// Returns pointer to start of .dotnet_eh_table section
-get_dotnet_eh_table_start:
-    adrp    x0, __dotnet_eh_table_start
-    add     x0, x0, :lo12:__dotnet_eh_table_start
-    ret
-
-// void* get_dotnet_eh_table_end(void)
-// Returns pointer to end of .dotnet_eh_table section
-get_dotnet_eh_table_end:
-    adrp    x0, __dotnet_eh_table_end
-    add     x0, x0, :lo12:__dotnet_eh_table_end
-    ret
 
 // ============================================================================
 // Math functions for ARM64 are implemented in managed C# (RuntimeExport)

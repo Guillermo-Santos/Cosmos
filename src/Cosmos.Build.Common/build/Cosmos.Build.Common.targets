@@ -43,6 +43,7 @@
       <_LinkInputFiles Include="$(CObjDir)/*.obj"/>
       <_LinkInputFiles Include="$(CObjDir)/*.o"/>
       <_LinkInputFiles Include="%(ManagedBinary.OutputFile)"/>
+      <_LinkInputFiles Include="$(NativeFieldResponseFile)" Condition="'$(NativeFieldResponseFile)' != ''"/>
       <_LinkInputFiles Include="$(ExportsFile)" Condition="'$(ExportsFile)' != '' AND Exists('$(ExportsFile)')"/>
     </ItemGroup>
 
@@ -96,6 +97,7 @@
       <LinkerArgs Include="-T &quot;$(FallbackLinkerScript)&quot;" Condition="!Exists('$(UserLinkerScript)') AND !Exists('$(FrameworkLinkerScript)') AND !Exists('$(UserFallbackLinkerScript)') AND Exists('$(FallbackLinkerScript)')"/>
       <LinkerArgs Include="-m $(CosmosLinkerEmulation)"/>
       <LinkerArgs Include="-nostdlib"/>
+      <LinkerArgs Include="@&quot;$(NativeFieldResponseFile)&quot;" Condition="'$(NativeFieldResponseFile)' != ''"/>
       <LinkerArgs Include="-static"/>
       <LinkerArgs Condition="'$(UseExceptionFrameIndex)' != 'false'" Include="--eh-frame-hdr"/>
       <LinkerArgs Include="-z max-page-size=0x1000"/>

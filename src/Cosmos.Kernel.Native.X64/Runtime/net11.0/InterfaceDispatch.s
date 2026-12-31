@@ -21,6 +21,7 @@
 // the stub below reads them without a lock.
 .bss
 .balign 64
+.global g_interfaceDispatchCache
 g_interfaceDispatchCache:
     .zero 4096 * 32
 
@@ -146,11 +147,3 @@ RhpInterfaceDispatch:
 
     // Tail-call to the resolved method address (in r10)
     jmp     r10
-
-// void* get_interface_dispatch_cache(void)
-// The cache RhpInterfaceDispatch looks calls up in, for
-// CachedInterfaceDispatch.Remember to fill.
-.global get_interface_dispatch_cache
-get_interface_dispatch_cache:
-    lea     rax, [rip + g_interfaceDispatchCache]
-    ret

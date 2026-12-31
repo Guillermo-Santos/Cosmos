@@ -166,3 +166,11 @@ docs-clean:
 	rm -rf $(DOCS_DIR)/_site
 	find $(DOCS_DIR)/api -name '*.yml' -delete
 	rm -f $(DOCS_DIR)/api/.manifest
+
+BASE ?= gen3
+RUNS ?= 12
+COUNT_RUNS ?= 3
+.PHONY: benchmark-compare
+benchmark-compare:
+	python3 tests/NativeBenchmarks/compare.py --base "$(BASE)" --arch "$(ARCH)" \
+		--framework "$(or $(FRAMEWORK),net11.0)" --runs "$(RUNS)" --count-runs "$(COUNT_RUNS)"

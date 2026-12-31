@@ -72,13 +72,30 @@
     </ItemGroup>
 
     <ItemGroup>
-      <IlcCompileInput Include="$(FullIntermediateOutputPath)/cosmos/*.dll"/>
+      <_NativeFieldInput Include="$(FullIntermediateOutputPath)/cosmos/*.dll" Kind="Root"/>
+      <_NativeFieldInput Include="$(FullIntermediateOutputPath)/cosmos/ref/*.dll" Kind="Reference"/>
+    </ItemGroup>
+
+    <!-- Keep the patcher cache intact. Only assemblies with bindings need a private copy. -->
+    <PrepareNativeFields Inputs="@(_NativeFieldInput)" DotNetVersion="$(CosmosDotNetVersion)"
+                         OutputDirectory="$(IlcIntermediateOutputPath)bindings">
+      <Output TaskParameter="Prepared" ItemName="_PreparedIlcInput"/>
+      <Output TaskParameter="LinkerArguments" ItemName="_NativeFieldArgs"/>
+    </PrepareNativeFields>
+    <PropertyGroup Condition="'@(_NativeFieldArgs)' != ''">
+      <NativeFieldResponseFile>$(IlcIntermediateOutputPath)$(AssemblyName).bindings.rsp</NativeFieldResponseFile>
+    </PropertyGroup>
+    <WriteLinesToFile Condition="'$(NativeFieldResponseFile)' != ''" File="$(NativeFieldResponseFile)"
+                      Lines="@(_NativeFieldArgs)" Overwrite="true" WriteOnlyWhenDifferent="true"/>
+
+    <ItemGroup>
+      <IlcCompileInput Include="@(_PreparedIlcInput)" Condition="'%(_PreparedIlcInput.Kind)' == 'Root'"/>
       <ManagedBinary Include="@(IlcCompileInput)">
         <RspFile>$([System.IO.Path]::GetFullPath('$(IlcIntermediateOutputPath)$(AssemblyName).ilc.rsp'))</RspFile>
         <OutputFile>$([MSBuild]::NormalizePath('$(IlcIntermediateOutputPath)$(AssemblyName).o'))</OutputFile>
       </ManagedBinary>
 
-      <IlcReferences Include="$(FullIntermediateOutputPath)/cosmos/ref/*.dll" />
+      <IlcReferences Include="@(_PreparedIlcInput)" Condition="'%(_PreparedIlcInput.Kind)' == 'Reference'"/>
     </ItemGroup>
 
 

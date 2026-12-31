@@ -286,22 +286,6 @@ _native_x64_test_int32:
     int 32
     ret
 
-// void _native_set_context_switch_sp(nuint newSp)
-// Sets the target SP for context switch. Called from managed code
-// during timer interrupt to request a context switch.
-// rdi = new RSP to switch to (pointing to saved context)
-.global _native_set_context_switch_sp
-_native_set_context_switch_sp:
-    mov [rip + _context_switch_target_rsp], rdi
-    ret
-
-// nuint _native_get_context_switch_sp()
-// Gets the current context switch target SP (for debugging)
-.global _native_get_context_switch_sp
-_native_get_context_switch_sp:
-    mov rax, [rip + _context_switch_target_rsp]
-    ret
-
 // nuint _native_get_sp()
 // Gets the current SP value
 .global _native_get_sp
@@ -309,28 +293,12 @@ _native_get_sp:
     mov rax, rsp
     ret
 
-// uint64_t _native_x64_get_last_error_code()
-// Returns the error code stashed by the most recent error-code exception
-// stub (vectors 8, 10-14, 17, 21, 29, 30). Only meaningful while handling
-// that exception; a nested error-code exception overwrites it.
-.global _native_x64_get_last_error_code
-_native_x64_get_last_error_code:
-    mov rax, [rip + _irq_last_error_code]
-    ret
-
-// void _native_set_context_switch_new_thread(int isNew)
-// Sets whether the target thread is NEW (1) or RESUMED (0)
-// rdi = isNew flag
-.global _native_set_context_switch_new_thread
-_native_set_context_switch_new_thread:
-    mov [rip + _context_switch_is_new_thread], rdi
-    ret
-
 .bss
+.balign 8
 // Per-CPU context switch target RSP (0 = no switch, non-zero = switch to this RSP)
 // For SMP, this would be per-CPU, but for now single-CPU
-.global _context_switch_target_rsp
-_context_switch_target_rsp: .zero 8
+.global _context_switch_target_sp
+_context_switch_target_sp: .zero 8
 
 // Flag indicating if the target thread is NEW (1) or RESUMED (0)
 // NEW threads need RSP loaded from context, RESUMED threads use iretq
@@ -343,6 +311,7 @@ _temp_is_new_thread: .zero 8
 
 // Error code stashed by the error-code exception stubs before they unify
 // the stack frame with the no-error-code vectors
+.global _irq_last_error_code
 _irq_last_error_code: .zero 8
 
 .data
@@ -607,18 +576,6 @@ _native_x64_irq_table:
 
 .text
 
-// nint _native_x64_get_irq_stub(int index)
-// Returns the address of the IRQ stub for the given vector index (0-255)
-// rdi = index (first argument in x86-64 calling convention)
-// Returns address in rax
-.global _native_x64_get_irq_stub
-_native_x64_get_irq_stub:
-    // Load the address from the irq_table lookup array
-    // The table is in .data section and has 256 entries (8 bytes each)
-    lea rax, [rip + _native_x64_irq_table]
-    mov rax, [rax + rdi * 8]  // Load stub address for vector index
-    ret
-
 .macro IRQ_STUB n, has_err=0
 irq\n\()_stub:
     .if \has_err
@@ -750,13 +707,13 @@ irq\n\()_stub:
     call __managed__irq
 
     // === CHECK FOR CONTEXT SWITCH ===
-    mov rax, [rip + _context_switch_target_rsp]
+    mov rax, [rip + _context_switch_target_sp]
     test rax, rax
     jz .Lrestore\n
 
     // Switch to new context - clear flags and switch stack
     xor rcx, rcx
-    mov [rip + _context_switch_target_rsp], rcx
+    mov [rip + _context_switch_target_sp], rcx
 
     // Save the is_new_thread flag before clearing (we need it after restore)
     mov rdx, [rip + _context_switch_is_new_thread]

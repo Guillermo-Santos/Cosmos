@@ -28,7 +28,7 @@ internal static class ContextSwitch
         bool isNewThread = next.State == SchedulerThreadState.Created;
 
         next.State = SchedulerThreadState.Running;
-        ContextSwitchNative.SetContextSwitchNewThread(isNewThread ? 1 : 0);
-        ContextSwitchNative.SetContextSwitchSp(next.StackPointer);
+        ContextSwitchNative.s_isNewThread = isNewThread ? 1u : 0u;
+        ContextSwitchNative.s_targetSp = next.StackPointer;
     }
 }

@@ -14,7 +14,7 @@ internal static unsafe class BootStack
     private const nuint LimineDefaultStackSize = 64 * 1024;
 
     /// <summary>Highest address of the boot stack (exclusive).</summary>
-    public static nuint Top => BootNative.GetBootStackTop();
+    public static nuint Top => BootNative.StackTop;
 
     /// <summary>Boot stack size in bytes.</summary>
     public static nuint Size => Limine.StackSize.Response != null

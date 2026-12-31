@@ -5,12 +5,7 @@ int g_cpuFeatures = 0;
 
 // Top of the bootloader-provided stack, captured at kmain entry so every
 // managed frame lies below it (RhGetCurrentThreadStackBounds, GC stack scan).
-static uintptr_t g_bootStackTop = 0;
-
-uintptr_t __cosmos_get_boot_stack_top(void)
-{
-    return g_bootStackTop;
-}
+uintptr_t g_bootStackTop = 0;
 
 // Entry point
 void kmain()
@@ -101,12 +96,4 @@ void kmain()
     // Should never reach here
     __cosmos_serial_write("[KMAIN] ERROR: Main() returned unexpectedly!\n");
     while(1) {}
-}
-
-// Return the size of the '__modules' section and
-// populates 'modules' with a pointer to the start of the section.
-size_t GetModules(void** modules)
-{
-    *modules = __Modules_start;
-    return __Modules_end - __Modules_start;
 }

@@ -233,21 +233,15 @@ public static unsafe class DeviceMapper
         }
 
         // Get pre-allocated L2 table virtual address
-        ulong l2va = DeviceMapperNative.GetSpareL2TableAddr();
-        if (l2va == 0)
-        {
-            return null;
-        }
+        ulong* l2 = DeviceMapperNative.SpareL2Table;
 
         // Get its physical address (for the L1 table descriptor)
-        ulong l2pa = DeviceMapperNative.VirtToPhys(l2va);
+        ulong l2pa = DeviceMapperNative.VirtToPhys((ulong)l2);
         if (l2pa == 0)
         {
             Serial.Write("[DeviceMapper] ERROR: Cannot translate spare L2 table VA\n");
             return null;
         }
-
-        ulong* l2 = (ulong*)l2va;
 
         // Extract the 1GiB block's physical base and attributes
         ulong blockPhysBase = l1entry & BLOCK_1GB_ADDR_MASK;

@@ -572,6 +572,7 @@ Plugs replace BCL methods at the IL level. The patcher rewires calls at build ti
 | Replace a BCL method | Plug |
 | Add kernel-level API | New class in `Cosmos.Kernel.System` |
 | Provide runtime stub | `[RuntimeExport]` in Core |
+| Bind native storage | [`NativeSymbol` or `NativeAddress`](build/ilc-build.md#binding-static-fields-to-native-storage) on a static field or auto-property |
 | Call native code | `[LibraryImport]` in Core |
 
 ---

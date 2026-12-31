@@ -1255,7 +1255,7 @@ public static class SchedulerManager
 
         state._needReschedule = false;
 
-        if (ContextSwitchNative.GetContextSwitchSp() != 0)
+        if (ContextSwitchNative.s_targetSp != 0)
         {
             return;
         }
@@ -1344,8 +1344,8 @@ public static class SchedulerManager
             next.LastScheduledAt = GetTimestamp();
 
             // Request context switch - set new thread flag and target RSP
-            ContextSwitchNative.SetContextSwitchNewThread(isNewThread ? 1 : 0);
-            ContextSwitchNative.SetContextSwitchSp(next.StackPointer);
+            ContextSwitchNative.s_isNewThread = isNewThread ? 1u : 0u;
+            ContextSwitchNative.s_targetSp = next.StackPointer;
         }
         else if (next.State == SchedulerThreadState.Ready)
         {
@@ -1471,7 +1471,7 @@ public static class SchedulerManager
         prev?.State = SchedulerThreadState.Ready;
 
         next.State = SchedulerThreadState.Running;
-        ContextSwitchNative.SetContextSwitchSp(next.StackPointer);
+        ContextSwitchNative.s_targetSp = next.StackPointer;
     }
 
     private static ulong GetTimestamp()
